@@ -5,6 +5,8 @@
 #include <windowsx.h>
 #include <commdlg.h>
 #include <shellapi.h>
+#include <userenv.h>
+#include "ra3_stable_install.h"
 
 #include <filesystem>
 #include <sstream>
@@ -208,12 +210,12 @@ void UpdatePythonUi() {
         }
     } else {
         if (g_pythonCheck) {
-            SetWindowTextW(g_pythonCheck, L"Install Python 3 + Tkinter (required)");
+            SetWindowTextW(g_pythonCheck, L"Python 3 + Tkinter (for the optional FPS chooser)");
             Button_SetCheck(g_pythonCheck, BST_CHECKED);
             EnableWindow(g_pythonCheck, FALSE);
         }
         if (g_pythonStatus) {
-            SetWindowTextW(g_pythonStatus, L"Python/Tkinter was not detected. Setup will install it before copying proxies.");
+            SetWindowTextW(g_pythonStatus, L"Base RA3 stable 60 FPS works without Python. Other game selections install the chooser dependency.");
         }
     }
 }
@@ -343,6 +345,28 @@ bool InstallProxyFile(const fs::path& source, const fs::path& target, std::wstri
     return true;
 }
 
+// UAC can run setup under a different account. The game reads the desktop
+// player's literal USERPROFILE/Desktop, including on systems with redirected folders.
+fs::path ApplyInteractivePlayerProfile() {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetShellWindow(), &pid);
+    HANDLE shell = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!shell) stable_ra3::failWin32("Open interactive desktop shell");
+    HANDLE token = nullptr;
+    BOOL opened = OpenProcessToken(shell, TOKEN_QUERY | TOKEN_DUPLICATE, &token);
+    DWORD error = GetLastError();
+    CloseHandle(shell);
+    if (!opened) throw std::system_error(error, std::system_category(), "Open desktop user token");
+    wchar_t profile[MAX_PATH]{};
+    DWORD length = MAX_PATH;
+    BOOL ready = GetUserProfileDirectoryW(token, profile, &length) && ImpersonateLoggedOnUser(token);
+    error = GetLastError();
+    CloseHandle(token);
+    if (!ready) throw std::system_error(error, std::system_category(), "Access player profile");
+    struct RevertIdentity { ~RevertIdentity() { if (!RevertToSelf()) std::terminate(); } } scope;
+    return stable_ra3::applyProfile(fs::path(profile) / L"Desktop");
+}
+
 bool InstallForGame(HWND owner, GameSpec& game, std::wstringstream& report) {
     std::wstring exeText = GetWindowTextString(game.edit);
     if (exeText.empty() || !fs::exists(exeText)) {
@@ -375,6 +399,22 @@ bool InstallForGame(HWND owner, GameSpec& game, std::wstringstream& report) {
     }
 
     fs::path bundleDir = InstallerDir();
+    if (&game == &g_games[0]) {
+        try {
+            if (_wcsicmp(exePath.filename().c_str(), game.expectedExe) != 0 ||
+                !fs::is_regular_file(targetDir / L"ra3_1.13.game"))
+                throw std::runtime_error("Select RA3.exe from the base Red Alert 3 v1.13 installation.");
+            auto backup = stable_ra3::install(bundleDir, targetDir, ApplyInteractivePlayerProfile);
+            report << L"- Red Alert 3 v1.13: proxy DLLs installed. Stable 60 FPS profile active in Desktop\\overdrive.ini.\r\n";
+            if (!backup.empty()) report << L"  Previous profile: " << backup.wstring() << L"\r\n";
+            return true;
+        } catch (const std::exception& e) {
+            auto message = L"Red Alert 3 installation failed: " + Widen(e.what());
+            report << message << L"\r\n";
+            MessageBoxW(owner, message.c_str(), L"SAGE Overdrive", MB_ICONERROR);
+            return false;
+        }
+    }
     fs::path d3d9Source = bundleDir / L"d3d9.dll";
     fs::path d3dxSource = bundleDir / L"d3dx9_29.dll";
     fs::path d3d9Target = targetDir / L"d3d9.dll";
@@ -562,7 +602,8 @@ void RunInstall(HWND hwnd) {
     std::wstringstream report;
     report << L"SAGE Overdrive install results:\r\n\r\n";
 
-    if (!g_pythonTkAvailable && !InstallPythonTkinter(hwnd, report)) {
+    const bool baseRa3Only = selected == 1 && Button_GetCheck(g_games[0].check) == BST_CHECKED;
+    if (!baseRa3Only && !g_pythonTkAvailable && !InstallPythonTkinter(hwnd, report)) {
         bool restart = ShowSetupCompleteScreen(hwnd, report.str());
         if (restart && RelaunchSelf()) {
             DestroyWindow(hwnd);
@@ -624,7 +665,7 @@ void CreateMainControls(HWND hwnd) {
     CreateChild(
         hwnd,
         L"STATIC",
-        L"Select games to install. Missing Steam installs can be located with Browse or during install.",
+        L"Base RA3 applies stable 60 FPS to the shared Desktop INI and backs up existing settings.",
         SS_LEFT,
         18,
         42,
@@ -674,7 +715,7 @@ void CreateMainControls(HWND hwnd) {
             22,
             IDC_BASE_CHECK + i
         );
-        Button_SetCheck(game.check, found ? BST_CHECKED : BST_UNCHECKED);
+        Button_SetCheck(game.check, found && i == 0 ? BST_CHECKED : BST_UNCHECKED);
 
         game.edit = CreateChild(
             hwnd,

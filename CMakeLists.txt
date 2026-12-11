@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(sage_overdrive LANGUAGES CXX)
+project(sage_overdrive LANGUAGES CXX RC)
 
 include(CTest)
 
@@ -44,6 +44,7 @@ set_target_properties(d3dx9_29 PROPERTIES
 
 add_executable(sage_overdrive_installer WIN32
     sage_overdrive_installer.cpp
+    sage_stable_profile.rc
 )
 
 target_compile_features(sage_overdrive_installer PRIVATE cxx_std_17)
@@ -54,6 +55,7 @@ target_compile_definitions(sage_overdrive_installer PRIVATE
 )
 
 target_link_libraries(sage_overdrive_installer PRIVATE
+    userenv
     comdlg32
     shell32
     advapi32
@@ -64,6 +66,9 @@ set_target_properties(sage_overdrive_installer PROPERTIES
 )
 
 if(BUILD_TESTING)
+    add_executable(test_ra3_stable_install tests/test_ra3_stable_install.cpp sage_stable_profile.rc)
+    target_compile_features(test_ra3_stable_install PRIVATE cxx_std_17)
+    add_test(NAME ra3_stable_install COMMAND test_ra3_stable_install "${CMAKE_CURRENT_SOURCE_DIR}/profiles/ra3-1.13-60fps.ini")
     add_executable(test_uprising_timing_policy tests/test_uprising_timing_policy.cpp)
     target_compile_features(test_uprising_timing_policy PRIVATE cxx_std_17)
     if(MSVC)

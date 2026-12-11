@@ -45,3 +45,6 @@
 !/README.md
 !/profiles/
 !/profiles/ra3-1.13-60fps.ini
+!/ra3_stable_install.h
+!/sage_stable_profile.rc
+!/tests/test_ra3_stable_install.cpp
