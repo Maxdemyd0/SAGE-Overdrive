@@ -4,6 +4,16 @@ SAGE Overdrive is a Windows mod for the SAGE engine in *Command & Conquer*. Its 
 
 The proxy DLLs load alongside the game and apply patches in memory. The source also contains optional camera zoom and UI experiments. The included 60 FPS profile is a baseline for **base Red Alert 3**.
 
+## Download and play
+
+**[Download the stable 60 FPS installer ZIP for Red Alert 3 v1.13](https://github.com/Maxdemyd0/SAGE-Overdrive/releases/download/ra3-1.13-60fps-stable-2026-10-13/SAGE-Overdrive-RA3-60FPS-Stable-2026-10-13.zip)**
+
+1. Close RA3 and extract the entire ZIP. Back up any existing `Data\d3d9.dll`, `Data\d3dx9_29.dll`, and `%USERPROFILE%\Desktop\overdrive.ini`.
+2. Run `SAGEOverdriveSetup.exe` from the extracted folder and select only **Command & Conquer: Red Alert 3**.
+3. Copy the included `overdrive_60_vsync_known_good.ini` to `%USERPROFILE%\Desktop\overdrive.ini`, then start RA3 through Steam. This separate step activates the tested timing settings.
+
+The prebuilt release is the October 13, 2026 base-game build. Later zoom and UI experiments are in the source tree. [Release notes and ZIP checksum](https://github.com/Maxdemyd0/SAGE-Overdrive/releases/tag/ra3-1.13-60fps-stable-2026-10-13)
+
 ## Which games work?
 
 | Windows game and engine version | Status |
@@ -25,7 +35,7 @@ ctest --test-dir build -C Release --output-on-failure -E "^uprising_client_clock
 
 The Release build produces `build\Release\d3d9.dll`, `d3dx9_29.dll`, and `SAGEOverdriveSetup.exe`. The command above runs the six portable tests for this Win32 build. To run all seven, omit `-E` and its argument. The additional [Uprising binary test](tests/test_uprising_client_clock_native.cpp) opens a locally installed `ra3ep1_1.1.game` at the Steam library path specified in its source.
 
-## Install the 60 FPS profile for base Red Alert 3
+## Install a local build for base Red Alert 3
 
 1. Close the game. In Steam, browse the local files for **Command & Conquer: Red Alert 3** and confirm `Data\ra3_1.13.game` exists. Back up any existing `Data\d3d9.dll`, `Data\d3dx9_29.dll`, and `%USERPROFILE%\Desktop\overdrive.ini`. Overdrive uses that Desktop INI across games.
 2. Copy the two DLLs from `build\Release\` into the game's **`Data\`** folder, beside `ra3_1.13.game`. Alternatively, keep both DLLs next to `SAGEOverdriveSetup.exe`, run setup, select **Red Alert 3** only, browse to `RA3.exe` if needed, and click **Install Selected**. The graphical installer checks for Python 3 with Tkinter and may offer to install it. Manual copying skips that installer dependency.
