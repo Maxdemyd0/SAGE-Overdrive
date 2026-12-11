@@ -1,0 +1,22 @@
+LIBRARY d3dx9_29
+
+EXPORTS
+    D3DXCreateCubeTextureFromFileInMemoryEx @43
+    D3DXCreateEffect @50
+    D3DXCreateEffectFromFileA @57
+    D3DXCreateTexture @95
+    D3DXCreateTextureFromFileInMemoryEx @100
+    D3DXCreateVolumeTextureFromFileInMemoryEx @114
+    D3DXFilterTexture @132
+    D3DXGetFVFVertexSize @153
+    D3DXGetImageInfoFromFileInMemory @155
+    D3DXLoadSurfaceFromMemory @189
+    D3DXLoadSurfaceFromSurface @192
+    D3DXMatrixInverse @204
+    D3DXMatrixRotationAxis @220
+    D3DXMatrixRotationX @222
+    D3DXMatrixRotationY @223
+    D3DXMatrixRotationZ @225
+    D3DXMatrixTranspose @231
+    D3DXVec3CatmullRom @312
+    D3DXVec4Transform @330
